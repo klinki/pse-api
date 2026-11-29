@@ -21,7 +21,7 @@ namespace PseApi.Controllers
         {
             var context = HttpContext.Features.Get<IExceptionHandlerFeature>();
 
-            _logger.LogError(context.Error, "Unhandled exception.");
+            _logger.LogError(context?.Error, "Unhandled exception.");
 
             return Problem();
         }

@@ -19,12 +19,12 @@ namespace PseApi.Controllers
 
         // GET api/values
         [HttpGet("version")]
-        public async Task<ActionResult<VersionDto>> GetVersion()
+        public ActionResult<VersionDto> GetVersion()
         {
-            return Ok(new
+            return Ok(new VersionDto
             {
-                _appInfoService.Version,
-                _appInfoService.BuildDate
+                Version = _appInfoService.Version,
+                BuildDate = _appInfoService.BuildDate
             });
         }
     }

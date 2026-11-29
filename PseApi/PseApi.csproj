@@ -4,7 +4,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <UserSecretsId>pse-api-14b122fe-d097-4fc3-a109-7dcf73c32ff4</UserSecretsId>
-    <NullableReferenceTypes>true</NullableReferenceTypes>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <PropertyGroup>

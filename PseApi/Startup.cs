@@ -43,7 +43,9 @@ namespace PseApi
                 });
             });
 
-            services.AddHealthChecks().AddNpgSql(_ => connectionString);
+            // Resolved lazily: the Swagger CLI builds the services without a connection string
+            services.AddHealthChecks().AddNpgSql(_ => connectionString
+                ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured"));
 
             services.ConfigureDI(Configuration);
             services.AddQuartz(Configuration);

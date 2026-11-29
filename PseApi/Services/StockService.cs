@@ -17,18 +17,18 @@ namespace PseApi.Services
             _logger = logger;
         }
 
-        public async Task<Stock> GetStockByIdAsync(long id)
+        public async Task<Stock?> GetStockByIdAsync(long id)
         {
             return await _context.Stocks.FindAsync(id);
         }
 
-        public Task<Stock> GetStockByBicAsync(string bic)
+        public Task<Stock?> GetStockByBicAsync(string bic)
         {
             return _context.Stocks.Where(stock => stock.BIC == bic)
                 .SingleOrDefaultAsync();
         }
 
-        public Task<Stock> GetStockByIsinAsync(string isin)
+        public Task<Stock?> GetStockByIsinAsync(string isin)
         {
             return _context.Stocks.Where(stock => stock.ISIN == isin)
                 .SingleOrDefaultAsync();

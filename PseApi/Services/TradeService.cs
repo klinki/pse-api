@@ -68,7 +68,7 @@ namespace PseApi.Services
 
         private async Task<IEnumerable<Trade>> DownloadTradesForDay(DateTime day)
         {
-            Dataset dataset = await _context.Datasets.AsNoTracking()
+            Dataset? dataset = await _context.Datasets.AsNoTracking()
                 .SingleOrDefaultAsync(row => row.Day == day);
             IEnumerable<Trade> trades;
 
