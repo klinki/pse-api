@@ -96,8 +96,9 @@ UNION ALL SELECT 'trades.prices', count(DISTINCT (\"ISIN\", \"Date\")), COALESCE
 UNION ALL SELECT 'trades.text', count(\"Name\"), COALESCE(sum(char_length(concat_ws('', \"ISIN\", \"Name\", \"BIC\", \"MarketGroup\", \"Mode\", \"MarketCode\"))), 0)::text, COALESCE(sum(octet_length(concat_ws('', \"ISIN\", \"Name\", \"BIC\", \"MarketGroup\", \"Mode\", \"MarketCode\"))), 0)::text FROM \"trades\"
 UNION ALL SELECT 'Stocks.text', count(\"Name\"), COALESCE(sum(char_length(concat_ws('', \"BIC\", \"Name\", \"ISIN\"))), 0)::text, COALESCE(sum(octet_length(concat_ws('', \"BIC\", \"Name\", \"ISIN\"))), 0)::text FROM \"Stocks\";"
 
-mysql_result="$(my -e "$VERIFY_MYSQL")"
-pg_result="$(pg --field-separator=$'\t' -c "$VERIFY_PG")"
+# UNION ALL does not guarantee row order, so compare the rows sorted
+mysql_result="$(my -e "$VERIFY_MYSQL" | LC_ALL=C sort)"
+pg_result="$(pg --field-separator=$'\t' -c "$VERIFY_PG" | LC_ALL=C sort)"
 
 printf 'MySQL:\n%s\n\nPostgreSQL:\n%s\n\n' "$mysql_result" "$pg_result" >&2
 
