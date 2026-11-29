@@ -5,9 +5,9 @@ namespace PseApi.Queries
 {
     public class TradeQuery
     {
-        public string BIC { get; set; }
+        public string? BIC { get; set; }
 
-        public string ISIN { get; set; }
+        public string? ISIN { get; set; }
 
         public DateTime? From { get; set; }
 

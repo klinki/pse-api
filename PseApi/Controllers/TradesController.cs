@@ -69,7 +69,7 @@ namespace PseApi.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<IEnumerable<Trade>>> GetTrades([FromRoute] string stock, [FromQuery] TradeQuery queryParams)
         {
-            Stock stockObject = await _stockService.GetStockByBicAsync(stock);
+            Stock? stockObject = await _stockService.GetStockByBicAsync(stock);
 
             if (stockObject == null)
             {
@@ -132,7 +132,7 @@ namespace PseApi.Controllers
         /// <summary>
         /// Applies the query filters, orders the trades by date (oldest first) and then applies the limit.
         /// </summary>
-        protected IQueryable<Trade> BuildQuery(TradeQuery queryParams, Expression<Func<Trade, bool>> filter = null)
+        protected IQueryable<Trade> BuildQuery(TradeQuery queryParams, Expression<Func<Trade, bool>>? filter = null)
         {
             IQueryable<Trade> tradeQuery = _context.Trades.AsNoTracking();
 

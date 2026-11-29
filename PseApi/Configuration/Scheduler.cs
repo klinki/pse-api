@@ -28,7 +28,7 @@ namespace PseApi.Configuration
                             .OnMondayThroughFriday()
                             .StartingDailyAt(new TimeOnly(23, 50)))
                         .StartNow(),
-                    job => job.WithIdentity(typeof(UpdateTrades).FullName));
+                    job => job.WithIdentity(typeof(UpdateTrades).FullName!));
             });
 
             services.AddQuartzHostedService(options =>
