@@ -1,5 +1,8 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using System;
+using System.Net.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PseApi.Services;
 
 namespace PseApi.Configuration
@@ -9,6 +12,8 @@ namespace PseApi.Configuration
     /// </summary>
     public static class DIConfiguration
     {
+        private const string PseHttpClient = "ftp.pse.cz";
+
         /// <summary>
         /// Extension method registering services to DI container
         /// </summary>
@@ -19,7 +24,10 @@ namespace PseApi.Configuration
         {
             services.AddScoped<ITradeService, TradeService>();
             services.AddScoped<StockService>();
-            services.AddScoped<FinSharp.PragueStockExchange.PragueStockExchangeApiClient>();
+            services.AddHttpClient(PseHttpClient, client => client.Timeout = TimeSpan.FromMinutes(1));
+            services.AddTransient(serviceProvider => new FinSharp.PragueStockExchange.PragueStockExchangeApiClient(
+                serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(PseHttpClient)));
+            services.TryAddSingleton(TimeProvider.System);
             services.AddTransient<AppInfoService>();
 
             return services;

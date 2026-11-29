@@ -14,6 +14,9 @@ namespace PseApi.Services
     {
         Task<bool> IsValidDate(DateTime date);
         Task<IEnumerable<Trade>> GetTradesForDay(DateTime day);
+
+        /// <summary>The latest day whose trades are stored, or null when none are.</summary>
+        Task<DateTime?> GetLastDownloadedDay();
     }
     
     public class TradeService : ITradeService
@@ -48,8 +51,8 @@ namespace PseApi.Services
                 return await LoadTradesForDay(day);
             }
 
-            // One download at a time: FinSharp saves the results file to a fixed temp path, so parallel
-            // downloads of the same day fail, and the second one would only find the day already stored
+            // One download at a time: concurrent requests for the same missing day would download it twice,
+            // and the second one would only find the day already stored
             await DownloadLock.WaitAsync();
             try
             {
@@ -62,6 +65,10 @@ namespace PseApi.Services
         }
 
         private static readonly SemaphoreSlim DownloadLock = new(1, 1);
+
+        /// <inheritdoc />
+        public async Task<DateTime?> GetLastDownloadedDay() =>
+            await _context.Datasets.AsNoTracking().MaxAsync(row => (DateTime?)row.Day);
 
         private Task<bool> IsDownloaded(DateTime day) =>
             _context.Datasets.AsNoTracking().AnyAsync(row => row.Day == day);
@@ -81,8 +88,9 @@ namespace PseApi.Services
                 {
                     csvData = (await _pseClient.GetData(day)).ToList();
                 }
-                // FinSharp's DataNotFoundException is internal; only its base class is public
-                catch (FinSharp.Api.InvestmentApiException e) when (e.GetType().Name == "DataNotFoundException")
+                // The exchange has no results file for the day. Failed downloads (timeouts, server errors) throw
+                // PragueStockExchangeException and are not treated as a day without trading.
+                catch (DataNotFoundException e)
                 {
                     throw new TradingDataNotFoundException(day, e);
                 }

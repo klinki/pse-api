@@ -19,8 +19,7 @@
   
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
-    <PackageReference Include="FinSharp" Version="0.0.2-alpha" />
-    <PackageReference Include="FinSharp.PragueStockExchange" Version="0.0.3-alpha" />
+    <PackageReference Include="FinSharp.PragueStockExchange" Version="0.0.4-alpha.2" />
     <PackageReference Include="Hellang.Middleware.ProblemDetails" Version="6.5.1" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
     <PackageReference Include="MSBuildGitHash" Version="2.0.2">
@@ -32,7 +31,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
-    <!-- Transitive dependency pin: patched version of package pulled in by FinSharp and Serilog.Sinks.Loggly -->
+    <!-- Transitive dependency pin: patched version of package pulled in by Serilog.Sinks.Loggly -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Quartz" Version="4.8.1" />
     <PackageReference Include="Serilog" Version="4.4.0" />

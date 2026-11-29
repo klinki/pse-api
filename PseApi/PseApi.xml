@@ -47,13 +47,17 @@
             like they did on MySQL (utf8mb3_general_ci), e.g. <c>/api/trades/isin/cz0005112300</c>.
             </summary>
         </member>
+        <member name="F:PseApi.Jobs.UpdateTrades.MaxCatchUpDays">
+            <summary>
+            The longest gap the job closes in one run. Older gaps are left to api/trades/day/{day}.
+            </summary>
+        </member>
         <member name="M:PseApi.Jobs.UpdateTrades.Execute(Quartz.IJobExecutionContext,System.Threading.CancellationToken)">
             <summary>
-            Gets new trades
+            Downloads the trades of every weekday since the last stored day, up to today, so days missed while
+            the service was down are caught up. Days without data (holidays) are skipped. A failed download
+            stops the run, and the next run starts again after the last stored day.
             </summary>
-            <param name="context"></param>
-            <param name="cancellationToken"></param>
-            <returns></returns>
         </member>
         <member name="T:PseApi.Migrations._20261127095647_InitialPostgreSql">
             <inheritdoc />
@@ -87,6 +91,12 @@
             Makes sure a stock with the given ISIN is known, creating it from its trades if needed.
             </summary>
             <returns>False when neither a stock nor any trade with that ISIN exists.</returns>
+        </member>
+        <member name="M:PseApi.Services.ITradeService.GetLastDownloadedDay">
+            <summary>The latest day whose trades are stored, or null when none are.</summary>
+        </member>
+        <member name="M:PseApi.Services.TradeService.GetLastDownloadedDay">
+            <inheritdoc />
         </member>
         <member name="T:PseApi.Services.TradingDataNotFoundException">
             <summary>

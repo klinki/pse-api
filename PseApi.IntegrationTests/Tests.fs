@@ -233,3 +233,105 @@ let ``GET api/trades/day/{day} without data at the exchange should return 404`` 
     data.StatusCode |> should equal HttpStatusCode.NotFound
     responseJson.Status.Value |> should equal 404
 }
+
+(** UpdateTrades: catching up days missed while the service was down *)
+type private FixedTime(now : DateTime) =
+    inherit TimeProvider()
+    override _.GetUtcNow() = DateTimeOffset(now, TimeSpan.Zero)
+    override _.LocalTimeZone = TimeZoneInfo.Utc
+
+type private RecordingTradeService(lastDownloaded : DateTime option, noData : DateTime list, failing : DateTime list) =
+    let requested = List<DateTime>()
+    member _.Requested = requested |> Seq.toList
+    interface ITradeService with
+        member _.IsValidDate(_) = Task.FromResult true
+        member _.GetLastDownloadedDay() = Task.FromResult(Option.toNullable lastDownloaded)
+        member _.GetTradesForDay(day) =
+            requested.Add day
+            if List.contains day noData then raise (TradingDataNotFoundException(day, null))
+            if List.contains day failing then raise (InvalidOperationException "download failed")
+            Task.FromResult<IEnumerable<Trade>>(Array.Empty<Trade>())
+
+let private runUpdateTrades (service : RecordingTradeService) (today : DateTime) =
+    let job = PseApi.Jobs.UpdateTrades(Abstractions.NullLogger<PseApi.Jobs.UpdateTrades>.Instance, service, FixedTime(today.AddHours 23.0))
+    job.Execute(Unchecked.defaultof<Quartz.IJobExecutionContext>, Threading.CancellationToken.None).AsTask() |> Async.AwaitTask
+
+[<Fact>]
+let ``UpdateTrades after missed days downloads every weekday since the last stored day`` () = async {
+    // Last stored Thursday 2026-11-19, the job runs again on Tuesday 2026-11-24
+    let service = RecordingTradeService(Some(DateTime(2026, 11, 19)), [], [])
+
+    do! runUpdateTrades service (DateTime(2026, 11, 24))
+
+    service.Requested |> should equal [ DateTime(2026, 11, 20); DateTime(2026, 11, 23); DateTime(2026, 11, 24) ]
+}
+
+[<Fact>]
+let ``UpdateTrades with a holiday in the gap skips it and continues`` () = async {
+    let service = RecordingTradeService(Some(DateTime(2026, 11, 13)), [ DateTime(2026, 11, 17) ], [])
+
+    do! runUpdateTrades service (DateTime(2026, 11, 18))
+
+    service.Requested |> should equal [ DateTime(2026, 11, 16); DateTime(2026, 11, 17); DateTime(2026, 11, 18) ]
+}
+
+[<Fact>]
+let ``UpdateTrades with a failed download stops so the next run retries the day`` () = async {
+    let service = RecordingTradeService(Some(DateTime(2026, 11, 13)), [], [ DateTime(2026, 11, 16) ])
+
+    let! result = runUpdateTrades service (DateTime(2026, 11, 18)) |> Async.Catch
+
+    match result with
+    | Choice2Of2 (:? AggregateException as e) when (e.InnerException :? InvalidOperationException) -> ()
+    | Choice2Of2 (:? InvalidOperationException) -> ()
+    | other -> failwithf "Expected the download error to fail the job, got %A" other
+    service.Requested |> should equal [ DateTime(2026, 11, 16) ]
+}
+
+[<Fact>]
+let ``UpdateTrades without stored days downloads only today`` () = async {
+    let service = RecordingTradeService(None, [], [])
+
+    do! runUpdateTrades service (DateTime(2026, 11, 18))
+
+    service.Requested |> should equal [ DateTime(2026, 11, 18) ]
+}
+
+[<Fact>]
+let ``UpdateTrades when today is stored requests only today`` () = async {
+    let service = RecordingTradeService(Some(DateTime(2026, 11, 18)), [], [])
+
+    do! runUpdateTrades service (DateTime(2026, 11, 18))
+
+    service.Requested |> should equal [ DateTime(2026, 11, 18) ]
+}
+
+[<Fact>]
+let ``UpdateTrades on a weekend with nothing missed downloads nothing`` () = async {
+    let service = RecordingTradeService(Some(DateTime(2026, 11, 20)), [], [])
+
+    do! runUpdateTrades service (DateTime(2026, 11, 22))
+
+    service.Requested |> should be Empty
+}
+
+[<Fact>]
+let ``UpdateTrades with a gap longer than the limit starts at the limit`` () = async {
+    let today = DateTime(2026, 11, 18)
+    let service = RecordingTradeService(Some(DateTime(2020, 1, 2)), [], [])
+
+    do! runUpdateTrades service today
+
+    service.Requested |> List.head |> should be (greaterThanOrEqualTo (today.AddDays(-366.0)))
+    service.Requested |> List.last |> should equal today
+}
+
+[<Fact>]
+let ``Services resolve the nightly job and the exchange client`` () =
+    use scope = server.Services.CreateScope()
+
+    let job = ActivatorUtilities.CreateInstance<PseApi.Jobs.UpdateTrades>(scope.ServiceProvider)
+    let client = scope.ServiceProvider.GetRequiredService<FinSharp.PragueStockExchange.PragueStockExchangeApiClient>()
+
+    job |> should not' (be Null)
+    client |> should not' (be Null)
